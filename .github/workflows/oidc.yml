@@ -17,14 +17,7 @@ jobs:
             enc=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" "$a")
             TOK=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$enc" | python3 -c "import sys,json;print(json.load(sys.stdin).get('value',''))")
             if [ -z "$TOK" ]; then echo "=== AUD=[$a] MINT-FAILED"; continue; fi
-            PAY=$(python3 -c "
-import sys,base64,json
-t=sys.argv[1]
-def dec(s):
-    s+='='*(-len(s)%4)
-    return json.loads(base64.urlsafe_b64decode(s))
-print(json.dumps(dec(t.split('.')[1]),sort_keys=True))
-" "$TOK")
+            PAY=$(python3 -c "import sys,base64,json;p=sys.argv[1].split('.')[1];p+='='*(-len(p)%4);print(json.dumps(json.loads(base64.urlsafe_b64decode(p)),sort_keys=True))" "$TOK")
             echo "=== AUD=[$a] CLAIMS=$PAY"
             R=$(curl -sk -m 25 -X POST -H 'Content-Type: application/json' -d "{\"role\":\"ghaction\",\"jwt\":\"$TOK\"}" $VAULT/v1/auth/jwt/login)
             echo "VAULT_LOGIN_$a => $R"
